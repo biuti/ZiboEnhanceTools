@@ -1,14 +1,16 @@
 # ZiboEnhanceTools for X-Plane 12
 
-![ZiboEnhanceTools settings](docs/images/settings.jpg)
+![ZiboEnhanceTools settings](docs/images/widget.jpg)
 
 A small suite of XPPython3 scripts that add some realism to **Zibo B737-800 modified** and **LevelUp B737NG Series**.
 Every feature can be switched on or off on its own from the plugin settings window, and each one keeps working if the others are disabled.
 
 ## Features
-- **Cabin Temp**: as soon as boarding starts, the flight attendant reports passengers' complaints about cabin temperature, if it is far from the comfort temperature selected in settings (default 21°C)
+- **Cabin Temp**: as soon as boarding starts, the flight attendant reports passengers' complaints about cabin temperature, if it is far from the comfort temperature selected in settings (default 22°C)
 - **Crosswind Call**: Pilot Not Flying calls the crosswind component during approach
 - **Frozen Windshield**: when started in cold and dark conditions, if the weather is prone to ice formation, the windshield is fully covered with ice at startup, without any need to wait for ice to build up
+- all features can be monitored in the widget
+- the window can also be toggled with the _ziboenhancetools/settings_window_toggle_ command, assignable to a key or a button.
 
 ### Cabin Temp
 Once passengers are on board, the cabin temperature is compared with the comfort temperature:
