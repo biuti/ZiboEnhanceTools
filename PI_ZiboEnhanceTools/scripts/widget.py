@@ -194,7 +194,7 @@ class SettingsWidget:
         self.refresh()
 
         if message == xp.Message_CloseButtonPushed:
-            xp.hideWidget(self.window)
+            self.hide()
             return 1
 
         if message == xp.Msg_PushButtonPressed and param1 == self.comfort_button:
