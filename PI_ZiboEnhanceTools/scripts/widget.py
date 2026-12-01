@@ -8,26 +8,53 @@ LICENSE file in the root directory of this source tree.
 """
 
 from . import log, xp
+from .settings import DEFAULTS
 
-WIDTH = 300
+WIDTH = 350
 MARGIN = 10
 HEADER = 12
-ROWS = 11  # lines in the window, see build()
+ROWS = 16  # lines in the window, see build()
 
 
 class SettingsWidget:
     """One window: a checkbox per feature, then the options of the features that have some."""
 
-    def __init__(self, app, x: int = 400, y: int = 1000) -> None:
+    def __init__(self, app) -> None:
         self.app = app
         _, font_height, _ = xp.getFontDimensions(xp.Font_Proportional) or (10, 10, 0)
         self.line = font_height + 4
         self.checkboxes = []  # (widget, callback)
-        self.build(x, y)
+        self.build(*self.saved_position())
+
+    # ---- position ----
+    def saved_position(self) -> tuple[int, int]:
+        x, y = (self.app.settings.get('widget', key) for key in ('x', 'y'))
+        if self.on_screen(x, y):
+            return x, y
+        log.info("Saved window position (%s, %s) is not on screen: using the default one", x, y)
+        return DEFAULTS['widget']['x'], DEFAULTS['widget']['y']
+
+    @staticmethod
+    def on_screen(x: int, y: int) -> bool:
+        """The title bar must be reachable on at least one monitor: monitors or resolution may have changed."""
+        def collect(index, left, top, right, bottom, bounds):
+            bounds.append((left, top, right, bottom))
+
+        monitors = []
+        try:
+            xp.getAllMonitorBoundsGlobal(collect, monitors)
+        except Exception as e:  # never lose the window because of a check
+            log.warning("Unable to read monitor bounds: %s", e)
+            return True
+        return not monitors or any(l <= x <= r - 50 and b + 50 <= y <= t for l, t, r, b in monitors)
+
+    def position(self) -> tuple[int, int]:
+        left, top, _, _ = xp.getWidgetGeometry(self.window)
+        return left, top
 
     # ---- construction ----
     def build(self, x: int, y: int) -> None:
-        height = HEADER + 3 * MARGIN + ROWS * (self.line + MARGIN)
+        height = HEADER + 5 * MARGIN + ROWS * (self.line + MARGIN)
         left, right = x + MARGIN, x + WIDTH - MARGIN
         step = self.line + MARGIN
 
@@ -86,6 +113,24 @@ class SettingsWidget:
             1, "set", 0, self.window, xp.WidgetClass_Button
         )
 
+        # Crosswind Call status: what is spoken is also written here
+        t -= step + MARGIN
+        self.caption(left, t, left + 160, 'CROSSWIND CALL', lit=True)
+        t -= step
+        self.crosswind_line = self.caption(left, t, right, '', lit=True)
+        t -= step
+        self.caption(left, t, left + 160, 'PNF calls:', lit=True)
+        self.checkbox(
+            left + 225, t, right, self.app.settings.get('crosswind', 'calls'),
+            lambda on: self.app.set_option('crosswind', 'calls', on)
+        )
+
+        # Frozen Windshield status
+        t -= step + MARGIN
+        self.caption(left, t, left + 160, 'FROZEN WINDSHIELD', lit=True)
+        t -= step
+        self.windshield_line = self.caption(left, t, right, '', lit=True)
+
         self.handler_cb = self.handler  # keep a reference
         xp.addWidgetCallback(self.window, self.handler_cb)
         self.refresh()
@@ -113,6 +158,10 @@ class SettingsWidget:
         if not self.visible:
             xp.showWidget(self.window)
 
+    def hide(self) -> None:
+        self.app.remember_widget_position()
+        xp.hideWidget(self.window)
+
     def destroy(self) -> None:
         xp.destroyWidget(self.window, 1)
 
@@ -121,6 +170,8 @@ class SettingsWidget:
         self.set_text(self.info_line, cabin.message)
         self.set_text(self.temp_value, '-' if cabin.temp is None else str(cabin.temp))
         self.set_text(self.delta_value, '-' if cabin.delta is None else str(cabin.delta))
+        self.set_text(self.crosswind_line, self.app.features['crosswind'].message)
+        self.set_text(self.windshield_line, self.app.features['windshield'].message)
 
     @staticmethod
     def set_text(widget, text: str) -> None:
@@ -155,5 +206,9 @@ class SettingsWidget:
                 if param1 == box:
                     callback(bool(xp.getWidgetProperty(box, xp.Property_ButtonState)))
                     return 1
+
+        if message == xp.Message_CloseButtonPushed:
+            self.hide()
+            return 1
 
         return 0

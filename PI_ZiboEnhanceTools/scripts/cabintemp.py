@@ -71,7 +71,7 @@ class CabinTemp(Feature):
     def tick(self) -> float:
         if not self.detected:
             self.temp = None
-            self.message = "Zibo not detected"
+            self.message = "Aircraft not detected"
             return self.schedule
 
         self.temp = self.dref.cabin_temp

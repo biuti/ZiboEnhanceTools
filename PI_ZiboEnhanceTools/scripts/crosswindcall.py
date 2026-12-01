@@ -23,6 +23,11 @@ APPROACH_FLAPS = 0.6  # flap lever position: flap 15 = 0.625
 RIGHT_MESSAGE = "from the right"
 LEFT_MESSAGE = "from the left"
 
+# Widget messages
+NOT_DETECTED_MESSAGE = "Aircraft not detected"
+WAITING_MESSAGE = "Waiting for approach ..."
+BELOW_MINIMUM_MESSAGE = f"Approach: crosswind below {MIN_COMPONENT} knots"
+
 
 class CrossWindCall(Feature):
 
@@ -38,12 +43,20 @@ class CrossWindCall(Feature):
         self.autopilot_disconnected = False
 
     @property
+    def calls(self) -> bool:
+        return self.settings.get(self.key, 'calls')
+
+    @property
     def is_approach(self) -> bool:
         """ approach phase: in air, flaps extended >= 15, gears down """
         d = self.dref
         on_ground, flaps, gear_down = d.on_ground, d.flaps, d.gear_down
         log.debug("on ground: %s, flaps: %s, gear down: %s", on_ground, flaps, gear_down)
         return not on_ground and flaps >= APPROACH_FLAPS and gear_down
+
+    def call(self, text: str) -> None:
+        if self.calls:
+            xp.speakString(text)
 
     def component_message(self) -> str:
         crosswind = self.dref.crosswind
@@ -75,17 +88,23 @@ class CrossWindCall(Feature):
         return ''
 
     def tick(self) -> float:
-        if self.detected:
-            if self.is_approach:
-                message = self.approach_message()
-                if message:
-                    xp.speakString(message)
-            else:
-                self.last_time = None  # reset for the next approach
+        if not self.detected:
+            self.message = NOT_DETECTED_MESSAGE
+        elif self.is_approach:
+            message = self.approach_message()
+            if message:
+                self.message = message  # the widget always shows the call
+                self.call(message)
+            elif not self.last_time:
+                self.message = BELOW_MINIMUM_MESSAGE  # approach, no call needed yet
+        else:
+            self.last_time = None  # reset for the next approach
+            self.message = WAITING_MESSAGE
         return self.schedule
 
     def on_disable(self) -> None:
         self.last_time = None
+        self.message = "Feature disabled"
 
     def on_aircraft_change(self) -> None:
         self.last_time = None

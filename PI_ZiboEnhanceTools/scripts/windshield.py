@@ -16,6 +16,12 @@ DEFAULT_SCHEDULE = 3  # positive numbers are seconds, 0 disabled, negative numbe
 ICE_SCHEDULE = -1
 IDLE_SCHEDULE = 30
 
+# Widget messages
+NOT_DETECTED_MESSAGE = "Aircraft not detected"
+CLEAR_MESSAGE = "No icy conditions"
+ICED_MESSAGE = "Icy conditions: windshield iced"
+ICY_MESSAGE = "Icy conditions: no cold and dark start"
+
 
 class Windshield(Feature):
 
@@ -31,6 +37,7 @@ class Windshield(Feature):
 
     def tick(self) -> float:
         if not self.detected:
+            self.message = NOT_DETECTED_MESSAGE
             return DEFAULT_SCHEDULE
 
         icy = self.dref.icy_condition
@@ -40,12 +47,15 @@ class Windshield(Feature):
         if icy and not self.started:
             if self.dref.cold_and_dark:
                 self.dref.add_ice(ICE_ADDED_DELTA)
+                self.message = ICED_MESSAGE
                 return ICE_SCHEDULE
             self.started = True
+        self.message = ICY_MESSAGE if icy else CLEAR_MESSAGE
         return IDLE_SCHEDULE
 
     def on_disable(self) -> None:
         self.started = False
+        self.message = "Feature disabled"
 
     def on_aircraft_change(self) -> None:
         self.started = False

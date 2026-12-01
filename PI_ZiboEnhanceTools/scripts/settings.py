@@ -15,8 +15,9 @@ from . import log
 # one section per feature: a missing or broken section never affects the others
 DEFAULTS = {
     'cabintemp': {'enabled': True, 'calls': True, 'comfort_temp': 22},
-    'crosswind': {'enabled': True},
+    'crosswind': {'enabled': True, 'calls': True},
     'windshield': {'enabled': True},
+    'widget': {'x': 400, 'y': 800},  # top left corner of the settings window
 }
 
 
