@@ -8,4 +8,4 @@ scripts/logger.py|3384
 scripts/settings.py|3321
 scripts/widget.py|8843
 scripts/windshield.py|1975
-version.txt|11
+version.txt|4
